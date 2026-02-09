@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Letter for My Mahal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #e2c17c;
+            --silk: #fdf5e6;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Playfair Display', serif; overflow: hidden;
+            touch-action: manipulation; /* Para sa mobile users */
+        }
+
+        /* FIXED: Canvas backround only, can't block clicks */
+        canvas { 
+            position: fixed; top: 0; left: 0; 
+            pointer-events: none; z-index: -1; 
+        }
+
+        /* Mystery Overlay */
+        #mystery-envelope {
+            position: absolute;
+            z-index: 1000; 
+            text-align: center; 
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .envelope-box {
+            width: 260px; height: 180px; background: var(--silk);
+            border-radius: 5px; position: relative;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.5s;
+        }
+
+        .wax-seal {
+            width: 60px; height: 60px; background: #8b0000;
+            border-radius: 50%; border: 2px solid var(--gold);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+        }
+
+        /* Content Card */
+        #content-card {
+            display: none; 
+            z-index: 10; 
+            text-align: center;
+            padding: 40px; 
+            border-radius: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(226, 193, 124, 0.2);
+            max-width: 85%; 
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .couple-img {
+            width: 150px; height: 150px;
+            object-fit: cover; border-radius: 50%;
+            border: 3px solid var(--gold);
+            margin-bottom: 20px;
+            display: none;
+            box-shadow: 0 0 20px rgba(226, 193, 124, 0.5);
+        }
+
+        h1 { font-family: 'Great Vibes', cursive; font-size: 3rem; color: var(--gold); margin: 0; }
+
+        .btn-group { 
+            margin-top: 30px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            gap: 20px;
+            position: relative;
+            z-index: 5000; /* Pinaka-ibabaw para mapindot */
+        }
+
+        button {
+            background: rgba(226, 193, 124, 0.1); 
+            border: 1px solid var(--gold);
+            color: var(--gold); 
+            padding: 15px 40px; 
+            border-radius: 40px;
+            font-family: 'Playfair Display', serif; 
+            cursor: pointer;
+            font-size: 1.1rem;
+            position: relative;
+            z-index: 9999;
+            pointer-events: auto; /* Siguradong pwedeng pindutin */
+        }
+
+        #noBtn { border: none; background: transparent; color: rgba(253, 245, 230, 0.4); }
+
+        #finale { 
+            display: none; font-family: 'Great Vibes', cursive; 
+            font-size: 2.5rem; color: var(--gold); margin-top: 20px; 
+        }
+
+        .dot { position: absolute; width: 3px; height: 3px; background: var(--gold); border-radius: 50%; pointer-events: none; z-index: 0; }
+    </style>
+</head>
+<body>
+
+    <canvas id="stars"></canvas>
+
+    <audio id="player" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="mystery-envelope" onclick="reveal()">
+        <div class="envelope-box">
+            <div class="wax-seal">❤️</div>
+        </div>
+        <p style="color: var(--gold); margin-top: 25px; letter-spacing: 5px; font-size: 0.8rem;">CLICK TO OPEN</p>
+    </div>
+
+    <div id="content-card">
+        <img src="us.jpg" id="couplePhoto" class="couple-img" alt="Us">
+        <div id="question-ui">
+            <h1>Will you be mine?</h1>
+            <p style="color:white; opacity:0.7">Para sa aking mahal...</p>
+            <div class="btn-group">
+                <button id="yesBtn" onclick="celebrate()">YES</button>
+                <button id="noBtn" onclick="handleNo()">NO</button>
+            </div>
+        </div>
+        <div id="finale"></div>
+    </div>
+
+    <script>
+        // Stars background logic
+        const canvas = document.getElementById('stars');
+        const ctx = canvas.getContext('2d');
+        let starArr = [];
+
+        function initStars() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            for(let i=0; i<150; i++) starArr.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, s: Math.random()*1.5, o: Math.random()});
+        }
+        function drawStars() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            starArr.forEach(s => {
+                ctx.fillStyle = rgba(226, 193, 124, ${s.o});
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI*2); ctx.fill();
+                s.o += (Math.random()-0.5)*0.03;
+                if(s.o<0) s.o=0; if(s.o>1) s.o=1;
+            });
+            requestAnimationFrame(drawStars);
+        }
+        initStars(); drawStars();
+
+        // Reveal logic
+        function reveal() {
+            // Play music
+            const music = document.getElementById('player');
+            music.play().catch(() => console.log("Music play blocked by browser"));
+
+            // Hide envelope and show card
+            document.getElementById('mystery-envelope').style.display = 'none';
+            const card = document.getElementById('content-card');
+            card.style.display = 'block';
+            setTimeout(() => card.style.opacity = '1', 50);
+        }
+
+        let scale = 1;
+        const phrases = ["Are you sure, love?", "baby u sure?", "mahal naman e...", "just say yes baby", "baby pleaseeee"];
+        let pIdx = 0;
+
+        function handleNo() {
+            const yes = document.getElementById('yesBtn');
+            const no = document.getElementById('noBtn');
+            scale += 0.5;
+            yes.style.transform = scale(${scale});
+            if(pIdx < phrases.length) {
+                no.innerText = phrases[pIdx];
+                pIdx++;
+            } else {
+                no.style.display = 'none';
+            }
+        }
+
+        function celebrate() {
+            document.getElementById('question-ui').style.display = 'none';
+            // Pakita ang picture kung meron (us.jpg)
+            const photo = document.getElementById('couplePhoto');
+            if(photo) photo.style.display = 'inline-block';
+
+            const fin = document.getElementById('finale');
+            fin.style.display = 'block';
+            
+            let txt = "i love u sm mahal ❤️";
+            let i = 0;
+            function typing() {
+                if(i < txt.length) {
+                    fin.innerHTML += txt.charAt(i);
+                    i++;
+                    setTimeout(typing, 150);
+                }
+            }
+            typing();
+        }
+
+        // Sparkle effect (fixed to not block clicks)
+        window.addEventListener('mousemove', (e) => {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            dot.style.left = e.pageX + 'px';
+            dot.style.top = e.pageY + 'px';
+            document.body.appendChild(dot);
+            setTimeout(() => dot.remove(), 800);
+        });
+    </script>
+</body>
+</html>
